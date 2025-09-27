@@ -15,9 +15,9 @@ class ErpOrderData extends Model
         'order_id',
         'cliente_nome',
         'cpf_cnpj',
-        'inscricao_estadual',
+        'inscricao_estadual', // Não é obrigatório
         'endereco_completo',
-        'codigo_ibge',
+        'codigo_ibge', // Não é obrigatório
         'transportadora',
         'frete_valor',
     ];

@@ -16,9 +16,9 @@ return new class extends Migration
             $table->unsignedBigInteger('order_id');
             $table->string('cliente_nome');
             $table->string('cpf_cnpj', 30)->nullable();
-            $table->string('inscricao_estadual', 30)->nullable();
+            $table->string('inscricao_estadual', 30)->nullable(); // Não é obrigatório
             $table->text('endereco_completo')->nullable();
-            $table->string('codigo_ibge', 10)->nullable();
+            $table->string('codigo_ibge', 10)->nullable(); // Não é obrigatório
             $table->string('transportadora')->nullable();
             $table->decimal('frete_valor', 15, 4)->default(0);
             $table->timestamps();

@@ -10,7 +10,7 @@ Route::middleware(['token'])->group(function () {
 });
 
 Route::middleware(['token'])->group(function () {
-    Route::post('/estoque/atualizar', [ProdutoController::class, 'stockUpdate']);
+    Route::put('/estoque/atualizar', [ProdutoController::class, 'stockUpdate']);
 });
 
 Route::middleware(['token'])->group(function () {
