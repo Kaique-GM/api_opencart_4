@@ -24,3 +24,7 @@ Route::middleware(['token'])->group(function () {
 Route::middleware(['token'])->group(function () {
     Route::get('/pedidos', [PedidoController::class, 'index']);
 });
+
+Route::middleware(['token'])->group(function () {
+    Route::get('/categorias', [ProdutoController::class, 'getCategory']);
+});

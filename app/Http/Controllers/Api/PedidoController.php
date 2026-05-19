@@ -17,10 +17,19 @@ class PedidoController extends Controller
                 return [
                     'order_id'          => $pedido->order_id,
                     'cliente_nome'      => $pedido->cliente_nome,
+                    'email'      => $pedido->email,
+                    'telefone'      => $pedido->telefone,
+                    'metodo_pagamento'      => $pedido->metodo_pagamento,
+                    'total_pedido'      => $pedido->total_pedido,
                     'cpf_cnpj'          => $pedido->cpf_cnpj,
-                    'inscricao_estadual' => $pedido->inscricao_estadual, // Não é obrigatório
-                    'endereco_completo' => $pedido->endereco_completo,
-                    'codigo_ibge'       => $pedido->codigo_ibge, // Não é obrigatório
+                    'inscricao_estadual' => $pedido->inscricao_estadual,
+                    'rua' => $pedido->rua,
+                    'numero' => $pedido->numero,
+                    'bairro' => $pedido->bairro,
+                    'cidade' => $pedido->cidade,
+                    'cep' => $pedido->cep,
+                    'uf' => $pedido->uf,
+                    'codigo_ibge'       => $pedido->codigo_ibge,
                     'transportadora'    => $pedido->transportadora,
                     'frete_valor'       => $pedido->frete_valor,
                     'produtos'          => $pedido->produtos->map(function ($produto) {

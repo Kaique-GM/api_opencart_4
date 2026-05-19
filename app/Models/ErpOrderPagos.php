@@ -14,15 +14,24 @@ class OcErpOrderPagos extends Model
     protected $fillable = [
         'order_id',
         'cliente_nome',
+        'email',
+        'telefone',
+        'metodo_pagamento',
+        'total_pedido',
         'cpf_cnpj',
-        'inscricao_estadual', // Não é obrigatório
-        'endereco_completo',
-        'codigo_ibge', // Não é obrigatório
+        'inscricao_estadual',
+        'rua',
+        'numero',
+        'bairro',
+        'cidade',
+        'cep',
+        'uf',
+        'codigo_ibge',
         'transportadora',
         'frete_valor',
     ];
 
-     public function produtos()
+    public function produtos()
     {
         return $this->hasMany(ErpOrderProduct::class, 'order_id', 'order_id');
     }

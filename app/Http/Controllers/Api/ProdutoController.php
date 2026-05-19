@@ -38,12 +38,14 @@ class ProdutoController extends Controller
                     'quantidade' => 'required|numeric|min:0',           // 'quantity'
                     'valor' => 'required|numeric|min:0',                // 'valor'
                     'categoria_nome' => 'required|string',              // 'category.name'
+                    'subcategoria_nome' => 'nullable|string',
+                    'subsubcategoria_nome' => 'nullable|string',
                     'imagens' => 'required|array|min:1',                 // 'image'
                     'imagens.*' => 'url',
-                    'weight' => 'required|numeric|min:0',               // peso e dimensões
-                    'length' => 'required|numeric|min:0',
-                    'width'  => 'required|numeric|min:0',
-                    'height' => 'required|numeric|min:0',
+                    'weight' => 'required|numeric|gt:0',               // peso e dimensões
+                    'length' => 'required|numeric|gt:0',
+                    'width'  => 'required|numeric|gt:0',
+                    'height' => 'required|numeric|gt:0',
                 ])->validate();
 
 
@@ -77,13 +79,86 @@ class ProdutoController extends Controller
                     ]);
 
                     // Adiciona o path da categoria
-                    DB::table('oc_category_path')->insert([
-                        'category_id' => $category_id,
-                        'path_id'     => $category_id,
-                        'level'       => 0
-                    ]);
+                    $this->insertCategoryPath($category_id, 0);
                 } else {
                     $category_id = $categoria->category_id;
+                }
+
+                $subCategory_id = $category_id;
+
+                // Subcategoria
+                if (!empty($produto['subcategoria_nome'])) {
+
+                    $sub = DB::table('oc_category_description')
+                        ->where('name', $produto['subcategoria_nome'])
+                        ->where('category_id', '!=', $subCategory_id) // evita conflito
+                        ->first();
+
+                    if (!$sub) {
+                        $subId = DB::table('oc_category')->insertGetId([
+                            'parent_id' => $subCategory_id,
+                            'sort_order' => 0,
+                            'status' => 1
+                        ]);
+
+                        DB::table('oc_category_description')->insert([
+                            'category_id' => $subId,
+                            'language_id' => 1,
+                            'name'        => $produto['subcategoria_nome'],
+                            'description' => '',
+                            'meta_title'  => $produto['subcategoria_nome'],
+                            'meta_description' => '',
+                            'meta_keyword' => '',
+                        ]);
+
+                        DB::table('oc_category_to_store')->insert([
+                            'category_id' => $subId,
+                            'store_id'    => 0,
+                        ]);
+
+                        $this->insertCategoryPath($subId, $subCategory_id);
+                    } else {
+                        $subId = $sub->category_id;
+                    }
+
+                    $category_id = $subId;
+                }
+
+                // Sub-Subcategoria
+                if (!empty($produto['subsubcategoria_nome'])) {
+
+                    $subsub = DB::table('oc_category_description')
+                        ->where('name', $produto['subsubcategoria_nome'])
+                        ->first();
+
+                    if (!$subsub) {
+                        $subsubId = DB::table('oc_category')->insertGetId([
+                            'parent_id' => $category_id, // vincula ao sub
+                            'sort_order' => 0,
+                            'status' => 1
+                        ]);
+
+                        DB::table('oc_category_description')->insert([
+                            'category_id' => $subsubId,
+                            'language_id' => 1,
+                            'name'        => $produto['subsubcategoria_nome'],
+                            'description' => '',
+                            'meta_title'  => $produto['subsubcategoria_nome'],
+                            'meta_description' => '',
+                            'meta_keyword' => '',
+                        ]);
+
+                        DB::table('oc_category_to_store')->insert([
+                            'category_id' => $subsubId,
+                            'store_id'    => 0,
+                        ]);
+
+                        $this->insertCategoryPath($subsubId, $category_id);
+                    } else {
+                        $subsubId = $subsub->category_id;
+                    }
+
+                    $category_id = $subsubId; // categoria final do produto
                 }
 
                 /////////////////////////////////// Produto ///////////////////////////////////
@@ -268,10 +343,10 @@ class ProdutoController extends Controller
                     'categoria_nome' => 'sometimes|string',
                     'imagens' => 'sometimes|array|min:1',
                     'imagens.*' => 'url',
-                    'weight' => 'sometimes|numeric|min:0',               // peso e dimensões
-                    'length' => 'sometimes|numeric|min:0',
-                    'width'  => 'sometimes|numeric|min:0',
-                    'height' => 'sometimes|numeric|min:0',
+                    'weight' => 'sometimes|numeric|gt:0',               // peso e dimensões
+                    'length' => 'sometimes|numeric|gt:0',
+                    'width'  => 'sometimes|numeric|gt:0',
+                    'height' => 'sometimes|numeric|gt:0',
                 ])->validate();
 
                 $produtoId = $validated['produto_id'];
@@ -292,20 +367,22 @@ class ProdutoController extends Controller
 
                 /////////////////////////////////// Categoria ///////////////////////////////////
 
+                $category_id = null;
+
                 if (isset($validated['categoria_nome'])) {
                     $categoria = DB::table('oc_category_description')
                         ->where('name', $validated['categoria_nome'])
                         ->first();
 
                     if (!$categoria) {
-                        $categoryId = DB::table('oc_category')->insertGetId([
+                        $category_id = DB::table('oc_category')->insertGetId([
                             'parent_id' => 0,
                             'sort_order' => 0,
                             'status' => 1,
                         ]);
 
                         DB::table('oc_category_description')->insert([
-                            'category_id' => $categoryId,
+                            'category_id' => $category_id,
                             'language_id' => 1,
                             'name' => $validated['categoria_nome'],
                             'description' => '',
@@ -315,23 +392,138 @@ class ProdutoController extends Controller
                         ]);
 
                         DB::table('oc_category_to_store')->insert([
-                            'category_id' => $categoryId,
+                            'category_id' => $category_id,
                             'store_id' => 0,
                         ]);
 
                         DB::table('oc_category_path')->insert([
-                            'category_id' => $categoryId,
-                            'path_id' => $categoryId,
+                            'category_id' => $category_id,
+                            'path_id' => $category_id,
                             'level' => 0,
                         ]);
                     } else {
-                        $categoryId = $categoria->category_id;
+                        $category_id = $categoria->category_id;
+                    }
+                }
+
+                // Subcategoria
+                if (!empty($produto['subcategoria_nome'])) {
+
+                    $sub = DB::table('oc_category_description')
+                        ->where('name', $produto['subcategoria_nome'])
+                        ->first();
+
+                    if (!$sub) {
+
+                        $subId = DB::table('oc_category')->insertGetId([
+                            'parent_id'  => $category_id,
+                            'sort_order' => 0,
+                            'status'     => 1,
+                        ]);
+
+                        DB::table('oc_category_description')->insert([
+                            'category_id' => $subId,
+                            'language_id' => 1,
+                            'name'        => $produto['subcategoria_nome'],
+                            'description' => '',
+                            'meta_title'  => $produto['subcategoria_nome'],
+                            'meta_description' => '',
+                            'meta_keyword' => '',
+                        ]);
+
+                        DB::table('oc_category_to_store')->insert([
+                            'category_id' => $subId,
+                            'store_id'    => 0,
+                        ]);
+
+                        $paths = DB::table('oc_category_path')
+                            ->where('category_id', $category_id)
+                            ->orderBy('level', 'ASC')
+                            ->get();
+
+                        foreach ($paths as $p) {
+                            DB::table('oc_category_path')->insert([
+                                'category_id' => $subId,
+                                'path_id'     => $p->path_id,
+                                'level'       => $p->level,
+                            ]);
+                        }
+                        DB::table('oc_category_path')->insert([
+                            'category_id' => $subId,
+                            'path_id'     => $subId,
+                            'level'       => $paths->count(),
+                        ]);
+                    } else {
+                        $subId = $sub->category_id;
                     }
 
+                    $category_id = $subId; // aponta para a categoria final do produto
+                }
+
+                // Sub-subcategoria
+                if (!empty($produto['subsubcategoria_nome'])) {
+
+                    $subsub = DB::table('oc_category_description')
+                        ->where('name', $produto['subsubcategoria_nome'])
+                        ->first();
+
+                    if (!$subsub) {
+
+                        $subsubId = DB::table('oc_category')->insertGetId([
+                            'parent_id'  => $category_id,
+                            'sort_order' => 0,
+                            'status'     => 1,
+                        ]);
+
+                        DB::table('oc_category_description')->insert([
+                            'category_id' => $subsubId,
+                            'language_id' => 1,
+                            'name'        => $produto['subsubcategoria_nome'],
+                            'description' => '',
+                            'meta_title'  => $produto['subsubcategoria_nome'],
+                            'meta_description' => '',
+                            'meta_keyword' => '',
+                        ]);
+
+                        DB::table('oc_category_to_store')->insert([
+                            'category_id' => $subsubId,
+                            'store_id'    => 0,
+                        ]);
+
+
+                        // PATH correto
+                        $paths = DB::table('oc_category_path')
+                            ->where('category_id', $category_id)
+                            ->orderBy('level', 'ASC')
+                            ->get();
+
+                        foreach ($paths as $p) {
+                            DB::table('oc_category_path')->insert([
+                                'category_id' => $subsubId,
+                                'path_id'     => $p->path_id,
+                                'level'       => $p->level,
+                            ]);
+                        }
+
+                        DB::table('oc_category_path')->insert([
+                            'category_id' => $subsubId,
+                            'path_id'     => $subsubId,
+                            'level'       => $paths->count(),
+                        ]);
+                    } else {
+                        $subsubId = $subsub->category_id;
+                    }
+
+                    $category_id = $subsubId; // última categoria final
+                }
+
+                if (!empty($category_id)) {
+
                     DB::table('oc_product_to_category')->where('product_id', $produtoId)->delete();
+
                     DB::table('oc_product_to_category')->insert([
-                        'product_id' => $produtoId,
-                        'category_id' => $categoryId,
+                        'product_id'  => $produtoId,
+                        'category_id' => $category_id,
                     ]);
                 }
 
@@ -412,5 +604,60 @@ class ProdutoController extends Controller
                 'details' => $e->getMessage()
             ], 500);
         }
+    }
+
+    public function getCategory()
+    {
+        $categories = DB::table('oc_category as c')
+            ->join('oc_category_description as cd', 'c.category_id', '=', 'cd.category_id')
+            ->leftJoin('oc_category_description as parent_cd', function ($join) {
+                $join->on('c.parent_id', '=', 'parent_cd.category_id')
+                    ->where('parent_cd.language_id', 1);
+            })
+            ->select(
+                'c.category_id',
+                'cd.name as category_name',
+                'c.parent_id',
+                'parent_cd.name as parent_name'
+            )
+            ->where('cd.language_id', 1)
+            ->orderBy('c.category_id')
+            ->get();
+
+        return response()->json($categories);
+    }
+
+    private function insertCategoryPath($category_id, $parent_id)
+    {
+        // Se pai for 0 → categoria raiz
+        if ($parent_id == 0) {
+            DB::table('oc_category_path')->insert([
+                'category_id' => $category_id,
+                'path_id'     => $category_id,
+                'level'       => 0
+            ]);
+            return;
+        }
+
+        // Copiar paths do pai
+        $paths = DB::table('oc_category_path')
+            ->where('category_id', $parent_id)
+            ->orderBy('level', 'ASC')
+            ->get();
+
+        foreach ($paths as $path) {
+            DB::table('oc_category_path')->insert([
+                'category_id' => $category_id,
+                'path_id'     => $path->path_id,
+                'level'       => $path->level + 1
+            ]);
+        }
+
+        // Inserir o path da própria categoria
+        DB::table('oc_category_path')->insert([
+            'category_id' => $category_id,
+            'path_id'     => $category_id,
+            'level'       => $paths->count()
+        ]);
     }
 }

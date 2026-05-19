@@ -32,7 +32,7 @@ return [
 
         'documents' => [
         'driver' => 'local',
-        'root' => base_path('../opencart/private_uploads'),
+        'root' => base_path('../opencart/private_uploads'), // Local
         'visibility' => 'private',
         ],
 
